@@ -1,1 +1,19 @@
-{"name":"server","private":true,"type":"module","scripts":{"dev":"node --watch --env-file-if-exists=.env src/index.js","start":"node --env-file-if-exists=.env src/index.js","seed":"node --env-file-if-exists=.env src/seed.js","test":"node --test"},"dependencies":{"express":"^5.1.0","mongoose":"^8.12.1"}}
+{
+  "name": "server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env --env-file-if-exists=.env.local src/local.js",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/local.js",
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "test": "node --test",
+    "verify": "node --env-file-if-exists=.env scripts/verify.js",
+    "verify:files": "node --env-file-if-exists=.env scripts/verify-files.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "express": "^5.1.0",
+    "mongoose": "^8.12.1"
+  }
+}

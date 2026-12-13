@@ -1,0 +1,9 @@
+[
+  {
+    "AllowedOrigins": ["https://YOUR_PROJECT.vercel.app"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["content-type", "content-length", "x-amz-checksum-sha256", "if-none-match"],
+    "ExposeHeaders": ["ETag", "x-amz-checksum-sha256"],
+    "MaxAgeSeconds": 300
+  }
+]

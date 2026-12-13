@@ -1,1 +1,23 @@
-{"name":"foundry-erp","private":true,"workspaces":["client","server"],"scripts":{"dev":"concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"","build":"npm run build -w client","start":"npm run start -w server","seed":"npm run seed -w server","test":"npm run test -w server"},"devDependencies":{"concurrently":"^9.1.2"}}
+{
+  "name": "foundry-erp",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "seed": "npm run seed -w server",
+    "test": "npm run test -w server",
+    "verify": "npm run verify -w server",
+    "verify:files": "npm run verify:files -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

@@ -1,12 +1,17 @@
 import mongoose from 'mongoose';
-import {Customer,Product} from './models.js';
-if(!process.env.MONGODB_URI)throw new Error('Set MONGODB_URI in server/.env.');
-await mongoose.connect(process.env.MONGODB_URI);
+import {connect,seed} from './store.js';
+import {initialState} from './simulation.js';
 try{
- await Promise.all([Customer.init(),Product.init()]);
- const customers=['Reliance Retail (demo)','Flipkart Wholesale (demo)','Local Traders Co-op','Northstar Offices','Oak & Co.','Metro Workspaces','Urban Interiors','Westside Furnishings','Cedar Studio','Civic Offices'];
- const products=[['Office Chair',2000,60],['Office Desk',5000,24],['Storage Cabinet',7500,15],['Bookshelf',3500,32],['Meeting Table',12000,8]];
- for(const [i,name] of customers.entries())await Customer.updateOne({code:`C-${2001+i}`},{$setOnInsert:{name}},{upsert:true});
- for(const [i,[name,price,stock]] of products.entries())await Product.updateOne({code:`FG-${101+i}`},{$setOnInsert:{name,pricePaise:price*100,stock}},{upsert:true});
- console.log('Seed complete: 10 customers and 5 products. Existing records preserved.');
-}finally{await mongoose.disconnect();}
+ await connect();
+ // Read the original starter database. Never change or clear its collections.
+ const legacy=mongoose.connection.getClient().db(process.env.LEGACY_DB||'test');
+ const s=initialState();
+ const [customers,products,quotes,orders]=await Promise.all(['customers','products','quotes','orders'].map(n=>legacy.collection(n).find({}).toArray()));
+ const remap=x=>{const o={...x,id:String(x._id)};delete o._id;delete o.__v;for(const field of ['customer','product','quote'])if(o[field]){o[field+'Id']=String(o[field]);delete o[field];}return o;};
+ if(customers.length)s.customers=customers.map(remap);
+ if(products.length)s.products=products.map(remap);
+ s.quotes=quotes.map(remap);s.orders=orders.map(remap);
+ for(const q of s.quotes)if(s.orders.some(o=>o.quoteId===q.id))q.status='Converted';
+ const row=await seed(s);
+ console.log(JSON.stringify({database:mongoose.connection.name,version:row.version,customers:row.data.customers.length,products:row.data.products.length,quotes:row.data.quotes.length,orders:row.data.orders.length,message:'Dedicated simulation ready. Existing simulation and original starter records preserved.'}));
+}catch(e){console.error('Seed failed:',e.name,e.code??'Check local MongoDB configuration and network access.');process.exitCode=1;}finally{await mongoose.disconnect();}

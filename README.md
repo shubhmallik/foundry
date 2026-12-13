@@ -1,37 +1,59 @@
-# Foundry — ERP classroom simulation / foundation 0.1
+# FOUNDRY — the enterprise lab
 
-This first slice provides an animated SVG homepage, navigation, shared customer/product master data, read-only inventory, live counts and the MongoDB-backed quotation → mark sent → sales order workflow. All other navigation pages are explicitly labelled planned. The animation is conceptual and does not depict actual transaction traffic yet. No AI API, agent console implementation, procurement, production, fulfilment, invoices, payments, authentication or demo reset is included in this slice.
+A lightweight MERN ERP simulation for a 1.5-credit course. Astra Furniture's 100-chair order links sales, supply, production, stock and finance. The homepage uses an animated SVG enterprise map with live document counts. Moving dots illustrate the process; the latest recorded department is highlighted.
 
-## Run locally
-Requirements: Node.js 22+, npm, an accessible MongoDB server (Atlas or local). Use a dedicated demo database. From the project root:
+## Run
+
+Requires Node.js 22+ and access to MongoDB Atlas. Existing local credentials belong in `server/.env` (ignored by Git). Never paste connection strings or passwords into chat.
 
 ```sh
-npm install
-cp server/.env.example server/.env
-# Edit server/.env and set MONGODB_URI to your own MongoDB connection string.
+npm ci
+# If this is a fresh checkout, copy server/.env.example to server/.env and edit locally.
 npm run seed
 npm run dev
 ```
-Open http://127.0.0.1:5173. If Vite selects another port, use the URL it prints. The Express API listens on localhost:4000. If you change PORT, also change the Vite proxy target. For Windows PowerShell use `Copy-Item server/.env.example server/.env` instead of cp if needed. For Atlas, create a database user, configure permitted IP access, URL-encode special password characters, and keep the connection string out of Git. No credentials are included.
 
-## Demo
-1. Open the homepage and click Sales in the animated network.
-2. Select a dummy customer and Office Chair, quantity 100.
-3. Create a quotation; the backend calculates the total in integer paise.
-4. Mark sent (simulated, no actual email) and convert to a sales order.
-5. Open Sales order and Dashboard; the record and count persist after refresh.
+Open http://127.0.0.1:5173. The backend listens on 127.0.0.1:4000. For a built app, use `npm run build` then `npm start`; Express serves the build and API together on port 4000.
 
-Conversion is designed to be idempotent through a unique quote reference and an upsert. Order creation does not reserve or deduct stock, recognise revenue, or create accounting entries. Those actions belong to later workflows. Seed is non-destructive and does not reset existing data. All company names and records are classroom illustrations; no affiliation implied.
+`DEMO_DB` defaults to `foundry_classroom`. Seed initializes a dedicated simulation only when it does not already exist. It reads customers, products, quotations and orders from `LEGACY_DB` (default `test`) and preserves the original starter collections. Subsequent seed runs do not overwrite active demo state. The migration is a one-time snapshot; new simulation writes live in `simulationstates`, not the old collections. The original Downloads folder and Git history are retained.
 
-## Checks
-`npm test` runs dependency-free business-logic unit tests. The build and database integration require the packages and MongoDB connection. No browser or live integration test was performed in the generation environment, where npm registry access and MongoDB were unavailable.
+## Presentation: 100 chairs
 
-## EC2 later
-For a classroom deployment, use an EC2 instance with EBS, MongoDB Atlas (or separately configured MongoDB), Node.js, and Nginx. Build with `npm run build`, then `npm start` to serve the React build and API together on localhost. Put Nginx in front of it with HTTPS, restrict access to authorised classmates, and keep MongoDB private. This starter has no login or access controls; do not publicly expose it until authentication or equivalent access restrictions are in place. Deployment, infrastructure provisioning, and AWS costs are not included.
+1. Sales: choose Northstar Offices, Office Chair, 100 units, no discount. Review/create quotation, mark it sent, convert to order.
+2. Production: plan the shortage of 40 chairs. The BOM requires 160 wood components, 40 upholstery kits and 40 hardware kits. Opening raw stock covers half; request the missing 80 / 20 / 20.
+3. Procurement: create purchase order, receive goods, post the ₹12,000 supplier invoice and record payment.
+4. Production: manufacture 40 chairs. Materials are consumed and finished stock becomes 100.
+5. Sales: deliver all 100 chairs, create the ₹2,00,000 invoice and receive payment.
+6. Finance: bank closes at ₹4,38,000 from an opening ₹2,50,000. Receivables and payables are zero. Material COGS is ₹60,000; revenue is ₹2,00,000. Amounts exclude tax and labour/overhead absorption.
+7. Document flow and Activity log show the linked documents and postings. Demo settings archives the current state and starts a fresh scenario after typed confirmation and review.
 
-## Next slices
-1. Order-to-cash delivery, invoice and simulated payment.
-2. Procure-to-pay and stock movements.
-3. Plan-to-produce, BOM, HR and basic finance.
-4. Agent console with shared backend tools, explicit approval and deterministic fallback.
-5. Actual transaction-linked animations, audit/document flow, demo reset and deployment.
+Dashboard exposes ready actions across departments. Master data supports adding customers and suppliers; People supports employees, attendance and monthly full-salary payroll. Attendance does not prorate payroll. The manufacturing workflow operates on Office Chair / FG-101 with a fixed single-level BOM. Other imported products remain reference inventory.
+
+## Agent console
+
+One deterministic agent has Sales, Procurement, Production, Inventory, Finance and HR modes, plus All departments. It reads actual shared state and uses the same backend command functions as manual screens. It proposes a single ready action, then requires approval before writing. Cancellation makes no changes. Proposals expire in five minutes, are single-use and are rejected if the workspace changes. Proposals are persisted in MongoDB and survive restarts or independent Vercel function instances.
+
+Examples: `Show stock summary`, `Create a quotation for 100 chairs`, `Plan production`, `Request materials`, `Receive goods`, `Produce chairs`, `Deliver the order`, `Create invoice`, `Collect payment`, `Run payroll for 2026-12`. The agent follows fixed intent rules with a next-step fallback; it does not call an external language model or require an API key. Department modes filter suggested tools; they are a classroom aid rather than an access-control system.
+
+## Integrity and verification
+
+Business actions update a single MongoDB aggregate using an optimistic version check. Each successful action saves its document, stock movement, journal and activity record atomically. Duplicate and out-of-order actions are rejected. Concurrent clients cannot overwrite each other's changes. The intentionally small aggregate is suitable for short classroom runs; reset/archive between demonstrations instead of accumulating production-scale history.
+
+```sh
+npm test        # pricing, full scenario, transition guards, agent and HR checks
+npm run build   # React production build
+npm run verify  # isolated live MongoDB/API scenario, restart, approvals and concurrency
+npm run verify:files # authenticated file API checks with S3 transport mocked
+```
+
+The integration check creates a uniquely named `foundry_verify_*` database, starts a temporary API on port 4001, verifies the full workflow, then removes only that test database. It does not reset the active classroom demo. MongoDB credentials need permission to create/use that temporary database.
+
+Classroom scope: one shared workspace, whole-order fulfilment, full invoice settlement, one-level BOM, simulated sending/payments, no real banking or email, no tax engine, no accounting close and no production identity/permissions system. Vercel deployments use the shared classroom sign-in described below.
+
+## Vercel and private uploads
+
+Vercel is the current deployment target. See [Vercel + S3 setup](deploy/VERCEL.md) for project import, environment variables, Atlas access and bucket CORS/IAM templates. The **Files** screen uploads directly to private S3 using presigned URLs, verifies the received object, and issues short-lived authenticated download links. Files can be linked to ERP documents. AWS credentials stay on the server.
+
+Copy `.env.example` to `server/.env` or `server/.env.local` for local configuration, or enter values in Vercel project settings. The example contains placeholders for secrets and your requested nonsecret S3 region and bucket name. `.env`, `.env.local` and environment variants are ignored by Git. No live AWS credentials are present in the repository.
+
+The earlier [EC2 deployment files](deploy/README.md) are retained as an alternative and are not used by Vercel. No cloud resources have been provisioned automatically.

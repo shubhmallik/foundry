@@ -1,4 +1,12 @@
 node_modules/
 .env
+.env.local
+.env.*
+!.env.example
+*credentials*
 client/dist/
 *.log
+.DS_Store
+artifacts/
+
+.vercel/
