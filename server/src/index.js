@@ -6,6 +6,7 @@ import {existsSync} from 'node:fs';
 import {connect,load,save,putProposal,takeProposal,cancelProposal} from './store.js';
 import {requireSession,installSessionRoutes} from './auth.js';
 import {installFileRoutes} from './files.js';
+import {databaseDiagnostic} from './database-diagnostics.js';
 import {execute,nextSteps,bankBalance,propose,describe} from './simulation.js';
 export function createApp({storage}={}){
 const app=express();app.set('trust proxy',process.env.VERCEL?1:'loopback');app.disable('x-powered-by');app.use(express.json({limit:'32kb'}));
@@ -20,7 +21,7 @@ app.use('/api',(req,res,next)=>{
  }
  next();
 });
-app.use('/api',async(req,res,next)=>{try{await connect();next();}catch{res.status(503).json({message:'Database connection unavailable. Check the server environment and Atlas access.'});}});
+app.use('/api',async(req,res,next)=>{try{await connect();next();}catch(error){const diagnostic=databaseDiagnostic(error);console.error('Database connection failed:',diagnostic.code);res.status(503).json(diagnostic);}});
 installSessionRoutes(app);
 app.get('/api/health',(_,res)=>res.status(mongoose.connection.readyState===1?200:503).json({database:mongoose.connection.readyState===1?'connected':'disconnected',storage:'MongoDB',simulation:'classroom'}));
 app.use('/api',requireSession);
