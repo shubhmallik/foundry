@@ -18,12 +18,12 @@ try{
  const approved=(await call('/agent/approve',{body:{token:proposal.token},port:4003})).data;assert.equal(approved.state.quotes.length,1);
  await call('/files/upload-url',{body:{name:'bad.html',contentType:'text/html',size:2,checksum:'bad'},status:400});
  const checksum=createHash('sha256').update('demo file').digest('base64'),input={name:'Chair specification.pdf',contentType:'application/pdf',size:9,checksum,documentId:approved.state.quotes[0].id};
- const plan=(await call('/files/upload-url',{body:input})).data;assert.equal(plan.file.documentCode,'SQ-0001');assert.ok(!('key' in plan.file));assert.equal((await call('/files')).data.length,0);
- await call(`/files/${plan.file.id}/download-url`,{body:{},status:404});await call(`/files/${plan.file.id}/complete`,{body:{},status:409});
- head={ContentLength:99,ContentType:input.contentType,ChecksumSHA256:checksum};await call(`/files/${plan.file.id}/complete`,{body:{},status:409});
- head={...head,ContentLength:9};await call(`/files/${plan.file.id}/complete`,{body:{}});await call(`/files/${plan.file.id}/complete`,{body:{}});
+ const plan=(await call('/files/upload-url',{body:input})).data;assert.equal(plan.method,'PUT');assert.equal(typeof plan.ticket,'string');const pendingCount=await mongoose.model('WorkspaceFile').countDocuments({});assert.equal(pendingCount,0);assert.equal(plan.file.documentCode,'SQ-0001');assert.ok(!('key' in plan.file));assert.equal((await call('/files')).data.length,0);
+ await call(`/files/${plan.file.id}/download-url`,{body:{},status:404});await call(`/files/${plan.file.id}/complete`,{body:{ticket:plan.ticket},status:409});
+ head={ContentLength:99,ContentType:input.contentType,ChecksumSHA256:checksum};await call(`/files/${plan.file.id}/complete`,{body:{ticket:plan.ticket},status:409});
+ head={...head,ContentLength:9};await call(`/files/${plan.file.id}/complete`,{body:{ticket:plan.ticket}});await call(`/files/${plan.file.id}/complete`,{body:{ticket:plan.ticket}});
  const rows=(await call('/files')).data;assert.equal(rows.length,1);assert.equal(rows[0].name,input.name);assert.ok(!('key' in rows[0]));assert.ok(!('checksum' in rows[0]));
  const download=(await call(`/files/${plan.file.id}/download-url`,{body:{}})).data;assert.equal(download.expiresIn,60);await call('/files/unknown/download-url',{body:{},status:404});
  await call('/session',{method:'DELETE'});cookie='';await call('/files',{status:401});
- console.log('PASS: authenticated file APIs, private metadata, pending/verified uploads, checksums, linked documents, download authorization, logout and approvals across independent app instances. S3 transport mocked; no bucket changes.');
+ console.log('PASS: authenticated file APIs, private metadata, signed upload tickets/verified uploads, checksums, linked documents, download authorization, logout and approvals across independent app instances. S3 transport mocked; no bucket changes.');
 }catch(e){console.error('File API verification failed:',e.name,e instanceof assert.AssertionError?e.message:'Check the local environment and database access.');process.exitCode=1;}finally{await Promise.all([server,second].filter(Boolean).map(s=>new Promise(resolve=>s.close(resolve))));if(mongoose.connection.readyState===1&&/^foundry_verify_[a-f0-9]{12}$/.test(mongoose.connection.name))await mongoose.connection.db.dropDatabase();await mongoose.disconnect();}

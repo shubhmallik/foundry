@@ -44,6 +44,8 @@ npm test        # pricing, full scenario, transition guards, agent and HR checks
 npm run build   # React production build
 npm run verify  # isolated live MongoDB/API scenario, restart, approvals and concurrency
 npm run verify:files # authenticated file API checks with S3 transport mocked
+# Optional real browser smoke test (Chromium required):
+node server/scripts/verify-browser-upload.js
 ```
 
 The integration check creates a uniquely named `foundry_verify_*` database, starts a temporary API on port 4001, verifies the full workflow, then removes only that test database. It does not reset the active classroom demo. MongoDB credentials need permission to create/use that temporary database.
@@ -52,7 +54,7 @@ Classroom scope: one shared workspace, whole-order fulfilment, full invoice sett
 
 ## Vercel and private uploads
 
-Vercel is the current deployment target. See [Vercel + S3 setup](deploy/VERCEL.md) for project import, environment variables, Atlas access and bucket CORS/IAM templates. The **Files** screen uploads directly to private S3 using presigned URLs, verifies the received object, and issues short-lived authenticated download links. Files can be linked to ERP documents. AWS credentials stay on the server.
+Vercel is the current deployment target. See [Vercel + S3 setup](deploy/VERCEL.md) for project import, environment variables, Atlas access and bucket CORS/IAM templates. The **Files** screen uploads directly to private S3 using presigned URLs, verifies the received object before writing its metadata to MongoDB, and issues separate short-lived authenticated download links. Failed browser requests trigger a specific S3 CORS diagnostic. Files can be linked to ERP documents. AWS credentials stay on the server.
 
 Copy `.env.example` to `server/.env` or `server/.env.local` for local configuration, or enter values in Vercel project settings. The example contains placeholders for secrets and your requested nonsecret S3 region and bucket name. `.env`, `.env.local` and environment variants are ignored by Git. No live AWS credentials are present in the repository.
 
