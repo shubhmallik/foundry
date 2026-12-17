@@ -59,3 +59,11 @@ Vercel is the current deployment target. See [Vercel + S3 setup](deploy/VERCEL.m
 Copy `.env.example` to `server/.env` or `server/.env.local` for local configuration, or enter values in Vercel project settings. The example contains placeholders for secrets and your requested nonsecret S3 region and bucket name. `.env`, `.env.local` and environment variants are ignored by Git. No live AWS credentials are present in the repository.
 
 The earlier [EC2 deployment files](deploy/README.md) are retained as an alternative and are not used by Vercel. No cloud resources have been provisioned automatically.
+
+## Optional populated demonstration
+
+See [DEMO_DATA.md](DEMO_DATA.md) to load fictional, linked business history from Demo settings or preview/apply the separate seed script. The original 100-chair challenge remains available by resetting.
+
+## Sales and independent procurement
+
+See [ORDER_WORKFLOWS.md](ORDER_WORKFLOWS.md) for direct order placement, standalone purchasing, linked accounting and the complete classroom sequence.

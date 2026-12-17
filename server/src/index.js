@@ -28,7 +28,7 @@ app.use('/api',requireSession);
 installFileRoutes(app,storage);
 function response(row){return {version:row.version,...row.data,nextSteps:nextSteps(row.data),bankPaise:bankBalance(row.data)};}
 app.get('/api/state',async(_,res)=>res.json(response(await load())));
-async function commit(action,input,version){const row=await load();if(!Number.isInteger(version)||row.version!==version)throw Object.assign(new Error('The workspace changed. Refresh and review the action again.'),{status:409});const {state,result}=execute(row.data,action,input);const saved=await save(row,state,action==='resetDemo');return {state:response(saved),document:result,message:describe(action)};}
+async function commit(action,input,version){const row=await load();if(!Number.isInteger(version)||row.version!==version)throw Object.assign(new Error('The workspace changed. Refresh and review the action again.'),{status:409});const {state,result}=execute(row.data,action,input);const saved=await save(row,state,['resetDemo','loadSampleData'].includes(action));return {state:response(saved),document:result,message:describe(action)};}
 app.post('/api/actions',async(req,res)=>{const {action,input,version}=req.body??{};res.json(await commit(action,input,version));});
 app.post('/api/agent/propose',async(req,res)=>{
  const {mode='All departments',message=''}=req.body??{};
